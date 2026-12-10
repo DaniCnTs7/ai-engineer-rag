@@ -1,6 +1,5 @@
 import json, os
 from fastapi import FastAPI, HTTPException
-from groq.types import model
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError
