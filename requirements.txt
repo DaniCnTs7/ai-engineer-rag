@@ -4,4 +4,4 @@ groq
 python-dotenv
 pydantic
 chromadb
-fastembed
+sentence-transformers

@@ -1,12 +1,12 @@
 from pathlib import Path
 
 import chromadb
-from fastembed import TextEmbedding
+from sentence_transformers import SentenceTransformer
 
 DATA_DIR = Path("data/docs")
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
-MODEL = "BAAI/bge-small-en-v1.5"
+MODEL = "intfloat/multilingual-e5-small"
 
 def chunk_text(text: str):
     chunks = []
@@ -19,7 +19,7 @@ def chunk_text(text: str):
     return chunks
 
 def main():
-    model = TextEmbedding(MODEL)
+    model = SentenceTransformer(MODEL)
     client = chromadb.PersistentClient(path="chroma_db")
     collection = client.get_or_create_collection("fastapi_docs")
     files = sorted(DATA_DIR.rglob("*.md"))
@@ -27,7 +27,7 @@ def main():
     for file in files:
         text = file.read_text(encoding="utf-8")
         chunks = chunk_text(text)
-        embeddings = [e.tolist() for e in model.embed([f"passage: {c}" for c in chunks])]
+        embeddings = model.encode([f"passage: {c}" for c in chunks]).tolist()
         rel = str(file.relative_to(DATA_DIR))
         metadata=[{"source": rel} for _ in chunks]
 
