@@ -5,7 +5,7 @@ from main import app
 
 client = TestClient(app)
 
-with open("eval.json", encoding="utf-8") as f:
+with open("../eval.json", encoding="utf-8") as f:
     cases = json.load(f)
 
 passed = 0
