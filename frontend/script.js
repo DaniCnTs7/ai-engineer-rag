@@ -1,8 +1,12 @@
 let currentChat = 'fastapi';
-let chats = {
+const chats = {
     fastapi: '',
     cv: ''
 }
+const history = {
+    fastapi: [],
+    cv: []
+};
 
 const moveSlider = type => {
     const tab = document.getElementById(type === 'fastapi' ? 'tab-fastapi' : 'tab-cv');
@@ -44,18 +48,21 @@ const ask = async (event) => {
     const chat = document.getElementById("chat");
     chat.innerHTML += `<p class="user">${question}</p>`;
     input.value = "";
-
     chat.innerHTML += `<p class="bot">Pensando...</p>`;
+
+    history[currentChat].push({role: 'user', content: question});
 
     const endpoint = currentChat === 'fastapi' ? '/api/fastapi-rag' : '/api/cv-rag'
     const r = await fetch(endpoint, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({question}),
+        body: JSON.stringify({
+            question,
+            history: history[currentChat]
+        }),
     });
 
     const data = await r.json();
-
     chat.lastElementChild.remove();
 
     if (!r.ok) {
@@ -63,6 +70,8 @@ const ask = async (event) => {
         scrollToBottom();
         return;
     }
+
+    history[currentChat].push({role:'assistant', content: data.answer})
 
     chat.innerHTML += `<p class="bot">${data.answer}</p>
         <p class="sources">Fuentes: ${data.sources.join(", ")}</p>`;

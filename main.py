@@ -1,4 +1,5 @@
 import json, os
+from idlelib import history
 
 import chromadb
 from fastapi import FastAPI, HTTPException
@@ -31,6 +32,7 @@ class AskResponse(BaseModel):
 
 class RAGRequest(BaseModel):
     question: str
+    history: list[dict] = []
 
 class RAGResponse(BaseModel):
     answer: str
@@ -72,6 +74,31 @@ def ask(data: AskRequest):
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Error calling groq API: {e}")
 
+def call_groq(data:RAGRequest, system_prompt: str, context: str, sources: list[str]):
+    try:
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                *data.history,
+                {
+                    "role": "user",
+                    "content": f"Contexto: \n{context}\n\nPregunta: {data.question}"
+                }
+            ],
+            response_format={"type": "json_object"}
+        )
+
+        answer = json.loads(response.choices[0].message.content).get("answer")
+        return RAGResponse(answer=answer, sources=sources)
+    except RateLimitError:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded, try again later."
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail="Error calling groq API: {e}")
+
 @app.post("/api/fastapi-rag", response_model=RAGResponse)
 def fastapi_rag(data: RAGRequest):
     question_translated = translate(data.question)
@@ -102,22 +129,7 @@ def fastapi_rag(data: RAGRequest):
         Responde en el idioma de la pregunta y solo con JSON: '{"answer": "..."}'
     """
 
-    try:
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[
-                {"role": "system", "content": system_content},
-                {"role": "user", "content": f"Contexto: \n{context}\n\nPregunta: {data.question}"}
-            ],
-            response_format={"type": "json_object"}
-        )
-
-        answer = json.loads(response.choices[0].message.content).get("answer")
-        return RAGResponse(answer=answer, sources=sources)
-    except RateLimitError:
-        raise HTTPException(status_code=429, detail="Rate limit exceeded, try again later.")
-    except Exception as e:
-        raise HTTPException(status_code=502, detail="Error calling groq API: {e}")
+    return call_groq(data, system_content, context, sources)
 
 @app.post("/api/cv-rag", response_model=RAGResponse)
 def cv_rag(data: RAGRequest):
@@ -140,27 +152,6 @@ def cv_rag(data: RAGRequest):
         Responde en el idioma de la pregunta.
         Devuelve solo JSON con "answer" y "sources"."""
 
-    try:
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": f"Contexto: \n{context}\n\nPregunta: {data.question}"
-                }
-            ],
-            response_format={"type": "json_object"}
-        )
-
-        answer = json.loads(response.choices[0].message.content).get("answer")
-        return RAGResponse(answer=answer, sources=sources)
-    except RateLimitError:
-        raise HTTPException(
-            status_code=429,
-            detail="Rate limit exceeded, try again later."
-        )
-    except Exception as e:
-        raise HTTPException(status_code=502, detail="Error calling groq API: {e}")
+    return call_groq(data, system_prompt, context, sources)
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
