@@ -20,7 +20,7 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 embed_model = TextEmbedding("BAAI/bge-small-en-v1.5")
 chroma_client = chromadb.PersistentClient(path="chroma_db")
-collection = chroma_client.get_collection("fastapi_docs")
+collection = chroma_client.get_or_create_collection("fastapi_docs")
 
 if collection.count() == 0:
     run_ingest()
