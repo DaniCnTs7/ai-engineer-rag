@@ -57,17 +57,18 @@ def ask(data: AskRequest):
 def rag(data: RAGRequest):
     translate = client.chat.completions.create(
         model="openai/gpt-oss-20b",
+        temperature=0,
         messages=[
             {"role": "system", "content": "Translate the following question to English. Return only the translation, no explanation."},
             {"role": "user", "content": data.question}
-        ]
+        ],
     )
     question_translated = translate.choices[0].message.content.strip()
 
     query_embedding = embed_model.encode([f"query: {question_translated}"]).tolist()
     results = collection.query(
         query_embeddings=query_embedding,
-        n_results=8,
+        n_results=4,
         include=["documents", "metadatas"]
     )
 
@@ -82,12 +83,14 @@ def rag(data: RAGRequest):
 
     system_content = """
         Responde solo con la información del contexto.
+        Responde solo sobre FastAPI.
+        Si la pregunta es sobre otro framework o tecnología, como Express, Django o Angular, di exactamente: No lo sé, no está en la documentación.
         Si la respuesta no está en el contexto, di exactamente: No lo sé, no está en la documentación.
-        Responde en el idioma de la pregunta y solo con JSON: {"answer": "..."}
+        Responde en el idioma de la pregunta y solo con JSON: '{"answer": "..."}'
     """
 
     try:
-        resposne = client.chat.completions.create(
+        response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
                 {"role": "system", "content": system_content},
@@ -96,7 +99,7 @@ def rag(data: RAGRequest):
             response_format={"type": "json_object"}
         )
 
-        answer = json.loads(resposne.choices[0].message.content).get("answer")
+        answer = json.loads(response.choices[0].message.content).get("answer")
         return RAGResponse(answer=answer, sources=sources)
     except RateLimitError:
         raise HTTPException(status_code=429, detail="Rate limit exceeded, try again later.")

@@ -1,0 +1,68 @@
+[
+  {
+    "question": "How do you define a POST endpoint in FastAPI?",
+    "expected_source": "first-steps.md",
+    "keywords": ["app.post", "post"],
+    "should_answer": true
+  },
+  {
+    "question": "¿Cómo se valida el cuerpo de una petición con Pydantic?",
+    "expected_source": "body.md",
+    "keywords": ["pydantic", "body"],
+    "should_answer": true
+  },
+  {
+    "question": "What is the interactive API docs?",
+    "expected_source": "first-steps.md",
+    "keywords": ["docs", "swagger"],
+    "should_answer": true
+  },
+  {
+    "question": "¿Qué hora es en Albacete?",
+    "expected_source": null,
+    "keywords": [],
+    "should_answer": false
+  },
+  {
+    "question": "¿Cómo creo una web con Django?",
+    "expected_source": null,
+    "keywords": [],
+    "should_answer": false
+  },
+  {
+    "question": "How do you define a POST endpoint in Express?",
+    "expected_source": null,
+    "keywords": [],
+    "should_answer": false
+  },
+  {
+    "question": "What is Client-Side Routing?",
+    "expected_source": "frontend.md",
+    "keywords": ["Client-Side", "SPA"],
+    "should_answer": true
+  },
+  {
+    "question": "How can I install FastAPI?",
+    "expected_source": "index.md",
+    "keywords": ["uv", "pip install"],
+    "should_answer": true
+  },
+  {
+    "question": "¿Cómo puedo crear un middleware?",
+    "expected_source": "middleware.md",
+    "keywords": ["@app.middleware", "decorator"],
+    "should_answer": true
+  },
+  {
+    "question": "¿Puedo utilizar bases de datos con FastAPI?",
+    "expected_source": "sql-databases.md",
+    "keywords": ["sqlmodel", "base de datos"],
+    "should_answer": true
+  },
+  {
+    "question": "How can I create a component in Angular?",
+    "expected_source": null,
+    "keywords": [],
+    "should_answer": false
+  }
+]
