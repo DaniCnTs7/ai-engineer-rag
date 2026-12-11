@@ -12,6 +12,8 @@ const moveSlider = type => {
 }
 
 moveSlider(currentChat);
+window.addEventListener('load', () => moveSlider(currentChat));
+window.addEventListener('resize', () => moveSlider(currentChat));
 
 const setChat = (type) => {
     moveSlider(type)
@@ -22,7 +24,7 @@ const setChat = (type) => {
     document.getElementById('tab-cv').classList.toggle('active', type === 'cv');
 
     document.getElementById('chat').innerHTML = chats[type];
-    document.getElementById('input').placeholder =
+    document.getElementById('q').placeholder =
         type === 'fastapi'
             ? '¿Cómo se define un endpoint POST?'
             : 'Pregunta sobre mi CV o pega una oferta...'
