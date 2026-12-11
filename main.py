@@ -6,9 +6,14 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError
 from sentence_transformers import SentenceTransformer
+from fastapi.responses import FileResponse
 
 load_dotenv()
 app = FastAPI()
+
+@app.get("/")
+def home():
+    return FileResponse("frontend/index.html")
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
@@ -57,7 +62,6 @@ def ask(data: AskRequest):
 def rag(data: RAGRequest):
     translate = client.chat.completions.create(
         model="openai/gpt-oss-20b",
-        temperature=0,
         messages=[
             {"role": "system", "content": "Translate the following question to English. Return only the translation, no explanation."},
             {"role": "user", "content": data.question}
@@ -84,6 +88,8 @@ def rag(data: RAGRequest):
     system_content = """
         Responde solo con la información del contexto.
         Responde solo sobre FastAPI.
+        Si te dicen hola, di exactamente: ¡Hola! ¿Qué necesitas saber sobre FastAPI?
+        Si no te especifican, asume que te están preguntando por FastAPI.
         Si la pregunta es sobre otro framework o tecnología, como Express, Django o Angular, di exactamente: No lo sé, no está en la documentación.
         Si la respuesta no está en el contexto, di exactamente: No lo sé, no está en la documentación.
         Responde en el idioma de la pregunta y solo con JSON: '{"answer": "..."}'
