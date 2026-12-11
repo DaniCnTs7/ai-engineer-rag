@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from groq import Groq, RateLimitError
 from fastapi.responses import FileResponse
 from ingest import main as run_ingest
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 load_dotenv()
 app = FastAPI()
@@ -18,7 +18,7 @@ def home():
 
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
-embed_model = SentenceTransformer("intfloat/multilingual-e5-small")
+embed_model = TextEmbedding("BAAI/bge-small-en-v1.5")
 chroma_client = chromadb.PersistentClient(path="chroma_db")
 collection = chroma_client.get_or_create_collection("fastapi_docs")
 
@@ -74,7 +74,7 @@ def rag(data: RAGRequest):
     )
     question_translated = translate.choices[0].message.content.strip()
 
-    query_embedding = embed_model.encode([f"query: {question_translated}"]).tolist()
+    query_embedding = [e.tolist() for e in embed_model.embed([f"query: {question_translated}"])]
     results = collection.query(
         query_embeddings=query_embedding,
         n_results=4,
