@@ -22,9 +22,9 @@ embed_model = SentenceTransformer("intfloat/multilingual-e5-small")
 chroma_client = chromadb.PersistentClient(path="chroma_db")
 collection = chroma_client.get_or_create_collection("fastapi_docs")
 
-if collection.count() == 0:
-    run_ingest()
-    collection = chroma_client.get_collection("fastapi_docs")
+# if collection.count() == 0:
+#     run_ingest()
+#     collection = chroma_client.get_collection("fastapi_docs")
 
 class AskRequest(BaseModel):
     question: str
