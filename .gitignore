@@ -74,7 +74,6 @@ vector_db/
 models/
 checkpoints/
 embeddings/
-chroma_db/
 
 # Cached runtime data
 .cache/
