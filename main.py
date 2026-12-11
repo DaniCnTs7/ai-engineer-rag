@@ -5,7 +5,6 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError
-from fastapi.responses import FileResponse
 from fastembed import TextEmbedding
 from starlette.staticfiles import StaticFiles
 
