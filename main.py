@@ -1,5 +1,4 @@
 import json, os
-from idlelib import history
 
 import chromadb
 from fastapi import FastAPI, HTTPException
