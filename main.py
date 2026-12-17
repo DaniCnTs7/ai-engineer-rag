@@ -1,12 +1,18 @@
 import json, os
 
 import chromadb
+import re
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError
 from fastembed import TextEmbedding
 from starlette.staticfiles import StaticFiles
+from langchain.agents import create_agent
+from langchain_core.tools import tool
+from langchain_groq import ChatGroq
+
+from agents import search
 
 load_dotenv()
 app = FastAPI()
@@ -18,6 +24,30 @@ fastapi_chroma_client = chromadb.PersistentClient(path="rag_fastapi/chroma_db")
 cv_chroma_client = chromadb.PersistentClient(path="rag_cv/chroma_db")
 collection_fastapi = fastapi_chroma_client.get_or_create_collection("fastapi_docs")
 collection_cv = cv_chroma_client.get_or_create_collection("cv_docs")
+
+@tool
+def search_fastapi_docs(query: str) -> str:
+    """Search the official FastAPI documentation. Use for questions about FastAPI."""
+    return search(collection_fastapi, query)
+
+
+@tool
+def search_cv(query: str) -> str:
+    """Search Daniel Cantos's CV. Use for questions about Daniel, his experience or his fit for a job."""
+    return search(collection_cv, query)
+
+agent = create_agent(
+    ChatGroq(model="openai/gpt-oss-20b", temperature=0),
+    tools=[search_fastapi_docs, search_cv],
+    system_prompt=(
+        "You are Daniel Cantos's assistant. "
+        "Use search_fastapi_docs for FastAPI questions and search_cv for questions about Daniel. "
+        "Search in English even if the question is in Spanish. "
+        "Answer only from the retrieved context, cite the sources, "
+        "and if the context does not contain the answer, say you do not know. "
+        "Answer in the language of the question."
+    ),
+)
 
 # if collection.count() == 0:
 #     run_ingest()
@@ -152,5 +182,26 @@ def cv_rag(data: RAGRequest):
         Devuelve solo JSON con "answer" y "sources"."""
 
     return call_groq(data, system_prompt, context, sources)
+
+@app.post("/api/agent", response_model=RAGResponse)
+def agent_chat(data: RAGRequest):
+    try:
+        messages = [(m["role"], m["content"]) for m in data.history]
+        if not messages or messages[-1][1] != data.question:
+            messages.append(("user", data.question))
+
+        result = agent.invoke({"messages": messages})
+        answer = result["messages"][-1].content
+
+        sources = []
+        for message in result["messages"]:
+            if getattr(message, "type", "") == "tool":
+                sources += re.findall(r"\[Source: ([^]]+)]", message.content)
+
+        return RAGResponse(answer=answer, sources=sorted(set(sources)))
+    except RateLimitError:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error calling groq API: {e}")
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
